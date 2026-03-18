@@ -15,6 +15,10 @@
  * Domain Path:       /languages
  */
 
+/* This plugin adds the following functionality:
+1. Adds a Kupietools admin settings page which gives you the option to select classic widgets instead of blocks
+2. Make archive pages and similar searches show custom post types, not just ordinary posts
+3. Include custom post types in the main RSS feed.
 
 /**
  * Your code goes below.
@@ -95,7 +99,8 @@ function mk_classic_widgets() {
 add_action( 'after_setup_theme', 'mk_classic_widgets' );
 }
 
-/* Make archive pages and similar searches show custom post types, not just ordinary posts. */function add_all_post_types_to_taxonomies( $query ) {
+/* Make archive pages and similar searches show custom post types, not just ordinary posts. */
+function add_all_post_types_to_taxonomies( $query ) {
     // Only run this for the main query on taxonomy archive pages.
     if ( $query->is_main_query() && ( is_tag() || is_category() || is_tax() ) ) {
         // Get all public post types.
@@ -105,3 +110,24 @@ add_action( 'after_setup_theme', 'mk_classic_widgets' );
     }
 }
 add_action( 'pre_get_posts', 'add_all_post_types_to_taxonomies' );
+
+
+/**
+ * Include custom post types in the main RSS feed.
+ */
+add_action('pre_get_posts', function (WP_Query $q) {
+    // Only affect the main query for feeds on the front end
+    if (is_admin() || !$q->is_main_query() || !$q->is_feed()) {
+        return;
+    }
+
+    // Choose which post types to include
+    // Use an explicit list (safer than "any")
+    $types = ['post', 'blog-post', 'page', 'recipe','fragrance-review'];
+
+    $q->set('post_type', $types);
+
+    // Optional: include CPT items even if they have no "post" category, etc.
+    // Optional: adjust count
+    // $q->set('posts_per_rss', 20);
+});
