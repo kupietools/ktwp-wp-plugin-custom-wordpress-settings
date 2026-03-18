@@ -1,4 +1,3 @@
-new
 <?php
 /*
  * Plugin Name: KupieTools Custom WordPress Settings
@@ -134,6 +133,7 @@ function mk_classic_widgets() {
 add_action( 'after_setup_theme', 'mk_classic_widgets' );
 }
 
+
 /* Make archive pages and similar searches show custom post types, not just ordinary posts. */
 function add_all_post_types_to_taxonomies( $query ) {
     // Only run this for the main query on taxonomy archive pages.
@@ -145,10 +145,9 @@ function add_all_post_types_to_taxonomies( $query ) {
     }
 }
 add_action( 'pre_get_posts', 'add_all_post_types_to_taxonomies' );
-
 /* Add selected custom post types to the main feed. */
 function ktwp_add_selected_cpts_to_feed( $query ) {
-    if ( is_admin() || ! $query->is_main_query() || ! $query->is_feed() ) {
+    if (is_admin() || ! $query->is_feed()) {
         return;
     }
 
@@ -157,7 +156,19 @@ function ktwp_add_selected_cpts_to_feed( $query ) {
         return;
     }
 
+    // Only modify the "default" posts feed unless a post_type was explicitly requested.
+    // (Prevents interfering with feeds like ?post_type=foo&feed=rss2 if you ever use them.)
+    $existing_post_type = $query->get('post_type');
+    if (!empty($existing_post_type) && $existing_post_type !== 'post') {
+        return;
+    }
+
     $post_types = array_values(array_unique(array_merge(array('post'), $selected)));
     $query->set('post_type', $post_types);
-}
-add_action('pre_get_posts', 'ktwp_add_selected_cpts_to_feed' );
+
+    // Make sure we're only pulling published content
+    if (!$query->get('post_status')) {
+        $query->set('post_status', 'publish');
+    }
+} 
+add_action('pre_get_posts', 'ktwp_add_selected_cpts_to_feed', 9999);
